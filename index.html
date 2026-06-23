@@ -3,13 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>おもしろ自販機メモ</title>
+    <title>極・おもしろ自販機図鑑</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
+        /* カラー変数の定義（ライトモード・ナイトモード切り替え用） */
         :root {
-            --main-color: #2e7d32;
-            --bg-color: #f1f8e9;
+            --bg-color: #f5f7f8;
             --card-bg: #ffffff;
             --text-color: #333333;
+            --main-color: #2e7d32;
+            --accent-color: #ff9800;
+            --border-color: #dddddd;
+            --tag-bg: #e8f5e9;
+            --tag-text: #2e7d32;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --main-color: #81c784;
+            --accent-color: #ffb74d;
+            --border-color: #333333;
+            --tag-bg: #2e7d32;
+            --tag-text: #ffffff;
         }
 
         body {
@@ -18,230 +36,365 @@
             color: var(--text-color);
             margin: 0;
             padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        h1 {
-            font-size: 1.5rem;
-            color: var(--main-color);
-            margin-bottom: 15px;
+            transition: background-color 0.3s, color 0.3s;
         }
 
         .container {
             width: 100%;
-            max-width: 500px;
+            max-width: 600px;
+            margin: 0 auto;
         }
 
-        /* 入力エリアのカード */
-        .form-card {
+        /* ヘッダーエリア */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: var(--main-color);
+            margin: 0;
+        }
+
+        .top-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-mini {
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-night { background-color: #37474f; color: #fff; }
+        .btn-gacha { background-color: #e91e63; color: #fff; }
+
+        /* 地図エリア */
+        #map {
+            width: 100%;
+            height: 250px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1;
+        }
+
+        /* 入力フォームカード */
+        .card {
             background: var(--card-bg);
             border-radius: 15px;
-            padding: 20px;
+            padding: 15px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-            margin-bottom: 25px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
         }
 
-        /* 大きくて押しやすいボタン構造 */
+        .section-title {
+            font-size: 1rem;
+            font-weight: bold;
+            margin: 15px 0 8px 0;
+            color: var(--main-color);
+        }
+
+        /* カメラボタン */
         .file-input-wrapper {
             position: relative;
             margin-bottom: 15px;
         }
 
-        .btn {
+        .btn-main {
             display: block;
             width: 100%;
-            padding: 15px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            text-align: center;
-            border-radius: 10px;
-            border: none;
-            cursor: pointer;
-            box-sizing: border-box;
-        }
-
-        .btn-camera {
-            background-color: var(--main-color);
-            color: white;
-        }
-
-        /* 実際のカメラ入力（透明にしてボタンの上に重ねる） */
-        .file-input {
-            position: absolute;
-            left: 0;
-            top: 0;
-            opacity: 0;
-            width: 100%;
-            height: 100%;
-            cursor: pointer;
-        }
-
-        /* プレビュー画像 */
-        #preview {
-            width: 100%;
-            max-height: 250px;
-            object-fit: contain;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            display: none;
-        }
-
-        /* GPS状態表示 */
-        .gps-status {
-            font-size: 0.9rem;
-            color: #666;
-            margin-bottom: 15px;
-            text-align: center;
-            background: #eee;
-            padding: 5px;
-            border-radius: 5px;
-        }
-
-        /* メモテキストエリア */
-        textarea {
-            width: 100%;
-            height: 100px;
             padding: 12px;
             font-size: 1rem;
-            border: 2px solid #ccc;
-            border-radius: 10px;
-            box-sizing: border-box;
-            resize: none;
-            margin-bottom: 15px;
-        }
-
-        textarea:focus {
-            border-color: var(--main-color);
-            outline: none;
-        }
-
-        .btn-save {
-            background-color: #ff9800;
-            color: white;
-        }
-
-        /* 履歴エリア */
-        .history-title {
-            font-size: 1.2rem;
-            color: #555;
-            margin-bottom: 10px;
-            padding-left: 5px;
-        }
-
-        .memo-card {
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-            position: relative;
-        }
-
-        .memo-img {
-            width: 100%;
-            border-radius: 8px;
-            margin-bottom: 10px;
-        }
-
-        .memo-text {
-            font-size: 1rem;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            margin-bottom: 10px;
-        }
-
-        .memo-meta {
-            font-size: 0.85rem;
-            color: #777;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .map-link {
-            color: #1e88e5;
-            text-decoration: none;
             font-weight: bold;
+            text-align: center;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            box-sizing: border-box;
         }
 
-        .btn-delete {
-            background: none;
-            border: none;
-            color: #e53935;
-            font-size: 0.85rem;
-            cursor: pointer;
-            padding: 5px;
+        .btn-camera { background-color: var(--main-color); color: white; }
+        .btn-save { background-color: var(--accent-color); color: white; margin-top: 15px; }
+
+        .file-input {
+            position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
         }
+
+        #preview {
+            width: 100%; max-height: 200px; object-fit: contain; border-radius: 10px; display: none; margin-bottom: 15px;
+        }
+
+        .status-text {
+            font-size: 0.85rem; color: #777; text-align: center; margin-bottom: 10px;
+        }
+
+        /* タグ機能（ワンタップ） */
+        .tag-container {
+            display: flex; flex-wrap: wrap; gap: 8px;
+        }
+
+        .tag-btn {
+            padding: 6px 12px; border-radius: 20px; border: 1px solid var(--main-color);
+            background: transparent; color: var(--text-color); font-size: 0.85rem; cursor: pointer;
+        }
+
+        .tag-btn.active {
+            background-color: var(--main-color); color: white;
+        }
+
+        /* ステータス & レビューの入力欄 */
+        select, input[type="text"], input[type="number"], textarea {
+            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: var(--card-bg); color: var(--text-color); box-sizing: border-box; font-size: 0.95rem;
+        }
+
+        .flex-row {
+            display: flex; gap: 10px; margin-bottom: 10px;
+        }
+
+        /* ガチャ結果モーダル風 */
+        #gacha-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7);
+            display: none; justify-content: center; align-items: center; z-index: 9999; padding: 20px; box-sizing: border-box;
+        }
+
+        .gacha-content {
+            background: var(--card-bg); color: var(--text-color); padding: 20px; border-radius: 15px;
+            width: 100%; max-width: 400px; max-height: 80%; overflow-y: auto; text-align: center;
+        }
+
+        /* 履歴リスト */
+        .history-card {
+            background: var(--card-bg); border-radius: 12px; padding: 15px; margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid var(--border-color);
+        }
+
+        .history-img { width: 100%; border-radius: 8px; margin-bottom: 10px; }
+        .badge {
+            display: inline-block; padding: 3px 8px; font-size: 0.75rem; border-radius: 4px;
+            margin-right: 5px; font-weight: bold;
+        }
+
+        .badge-status { background-color: #9e9e9e; color: white; }
+        .badge-tag { background-color: var(--tag-bg); color: var(--tag-text); }
+        
+        .review-box {
+            background: rgba(0,0,0,0.03); padding: 8px; border-radius: 6px; margin: 8px 0; font-size: 0.9rem;
+        }
+
+        .history-meta {
+            display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #777; margin-top: 10px;
+        }
+
+        .btn-delete { background: none; border: none; color: #e53935; cursor: pointer; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>📸 おもしろ自販機メモ</h1>
+    <header>
+        <h1>🗺️ 自販機コレクション</h1>
+        <div class="top-buttons">
+            <button class="btn-mini btn-gacha" id="gacha-open">🎯 ガチャ</button>
+            <button class="btn-mini btn-night" id="night-toggle">🌙 夜間</button>
+        </div>
+    </header>
 
-    <div class="form-card">
+    <div id="map"></div>
+
+    <div class="card">
         <div class="file-input-wrapper">
-            <button class="btn btn-camera">📷 写真を撮影 / 選択</button>
+            <button class="btn-main btn-camera">📷 写真を撮影して発見！</button>
             <input type="file" accept="image/*" capture="environment" class="file-input" id="camera-input">
         </div>
-
         <img id="preview" alt="プレビュー">
-        
-        <div class="gps-status" id="gps-status">📍 写真を選ぶと位置情報を取得します</div>
+        <div class="status-text" id="gps-status">📍 写真を選ぶとGPS位置情報を取得します</div>
 
-        <textarea id="memo-input" placeholder="どんな自動販売機？面白いポイントをメモ..."></textarea>
+        <div class="section-title">🏷️ タグ（ワンタップ選択）</div>
+        <div class="tag-container" id="tag-box">
+            <button class="tag-btn" data-tag="珍食・レア物">珍食・レア物</button>
+            <button class="tag-btn" data-tag="レトロ・骨董">レトロ・骨董</button>
+            <button class="tag-btn" data-tag="激安・コスパ">激安・コスパ</button>
+            <button class="tag-btn" data-tag="おもしろ缶">おもしろ缶</button>
+            <button class="tag-btn" data-tag="ご当地物">ご当地物</button>
+        </div>
 
-        <button class="btn btn-save" id="save-button">💾 この自販機を保存する</button>
+        <div class="section-title">🚦 自販機のステータス</div>
+        <select id="status-select">
+            <option value="稼働中 🟢">稼働中 🟢</option>
+            <option value="売り切れ多数 🟡">売り切れ多数 🟡</option>
+            <option value="故障・停止中 🔴">故障・停止中 🔴</option>
+            <option value="撤去済み 🚫">撤去済み 🚫</option>
+        </select>
+
+        <div class="section-title">🛒 買ってみたレビュー（任意）</div>
+        <div class="flex-row">
+            <input type="text" id="review-name" placeholder="買った商品名">
+            <input type="number" id="review-price" placeholder="価格(円)" style="width: 100px;">
+        </div>
+        <select id="review-stars">
+            <option value="">味・満足度の評価（星を選択）</option>
+            <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐ (最高！)</option>
+            <option value="⭐⭐⭐⭐">⭐⭐⭐⭐ (満足)</option>
+            <option value="⭐⭐⭐">⭐⭐⭐ (普通)</option>
+            <option value="⭐⭐">⭐⭐ (微妙...)</option>
+            <option value="⭐">⭐ (ハズレ)</option>
+        </select>
+
+        <div class="section-title">📝 メモ</div>
+        <textarea id="memo-input" placeholder="面白いポイントや周囲の目印をメモ..." rows="3"></textarea>
+
+        <button class="btn-main btn-save" id="save-button">💾 この自販機を記録する</button>
     </div>
 
-    <h2 class="history-title">🗺️ これまでの発見（新しい順）</h2>
+    <h2 class="section-title" style="font-size: 1.2rem;">📂 これまでの発見（新しい順）</h2>
     <div id="history-list"></div>
 </div>
 
+<div id="gacha-overlay">
+    <div class="gacha-content">
+        <h2>🎯 今日のお散歩目的地はココ！</h2>
+        <div id="gacha-result"></div>
+        <button class="btn-main" id="gacha-close" style="background:#555; color:#fff; margin-top:15px;">閉じる</button>
+    </div>
+</div>
+
 <script>
+    let map, userMarker;
     let currentCoords = null;
     let compressedImageBase64 = null;
+    let userCurrentLocation = null; // リアルタイムの現在地
 
-    const cameraInput = document.getElementById('camera-input');
-    const preview = document.getElementById('preview');
-    const gpsStatus = document.getElementById('gps-status');
-    const memoInput = document.getElementById('memo-input');
-    const saveButton = document.getElementById('save-button');
-    const historyList = document.getElementById('history-list');
+    // アプリ起動時の初期設定
+    window.addEventListener('DOMContentLoaded', () => {
+        initMap();
+        initTheme();
+        initTags();
+        watchUserLocation();
+        displayHistory();
+    });
 
-    // アプリ起動時に履歴を表示
-    window.addEventListener('DOMContentLoaded', displayHistory);
+    // 1. マップの初期化 (デフォルトは東京駅付近)
+    function initMap() {
+        map = L.map('map').setView([35.6812, 139.7671], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+    }
 
-    // 写真が選択された時の処理
-    cameraInput.addEventListener('change', function(e) {
+    // 地図上のピン（マーカー）を全更新
+    function updateMapMarkers() {
+        // 一度すべてのマーカーを消去（初期化）して再配置
+        map.eachLayer((layer) => {
+            if (layer instanceof L.Marker && layer !== userMarker) {
+                map.removeLayer(layer);
+            }
+        });
+
+        const records = JSON.parse(localStorage.getItem('vendingMemos')) || [];
+        records.forEach(rec => {
+            if (rec.coords) {
+                const marker = L.marker([rec.coords.lat, rec.coords.lng]).addTo(map);
+                marker.bindPopup(`
+                    <div style="width:150px; font-size:12px;">
+                        <img src="${rec.image}" style="width:100%; border-radius:5px;"><br>
+                        <b>${rec.status}</b><br>
+                        ${rec.memo.substring(0, 20)}...
+                    </div>
+                `);
+            }
+        });
+    }
+
+    // リアルタイムでスマホの現在地を監視（距離計算用）
+    function watchUserLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(position => {
+                userCurrentLocation = {
+                    lat: position.coords.latitude,
+                    lng: position.coords.longitude
+                };
+                // 地図上に現在地マーカーを表示
+                if (!userMarker) {
+                    userMarker = L.marker([userCurrentLocation.lat, userCurrentLocation.lng], {
+                        icon: L.icon({
+                            iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+                            className: 'user-gps-marker' // スタイル判別用
+                        })
+                    }).addTo(map);
+                } else {
+                    userMarker.setLatLng([userCurrentLocation.lat, userCurrentLocation.lng]);
+                }
+                displayHistory(); // 距離を更新するために再描画
+            }, null, { enableHighAccuracy: true });
+        }
+    }
+
+    // 2. 二つの位置情報から距離(m)を計算する関数 (ハバーシン公式)
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371000; // 地球の半径(m)
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    // 3. ナイトモード機能
+    function initTheme() {
+        const toggle = document.getElementById('night-toggle');
+        toggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            if (currentTheme === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                toggle.innerText = "🌙 夜間";
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                toggle.innerText = "☀️ 昼間";
+            }
+        });
+    }
+
+    // 4. ワンタップタグ選択の挙動
+    function initTags() {
+        const tags = document.querySelectorAll('.tag-btn');
+        tags.forEach(tag => {
+            tag.addEventListener('click', () => {
+                tag.classList.toggle('active');
+            });
+        });
+    }
+
+    // 写真選択＆GPS取得
+    document.getElementById('camera-input').addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
 
-        // 1. プレビュー表示と画像圧縮（容量対策）
         const reader = new FileReader();
         reader.onload = function(event) {
             const img = new Image();
             img.onload = function() {
-                // 画像をマックス横幅600pxにリサイズして容量を削る処理
                 const canvas = document.createElement('canvas');
-                const MAX_WIDTH = 600;
-                let width = img.width;
-                let height = img.height;
-
-                if (width > MAX_WIDTH) {
-                    height *= MAX_WIDTH / width;
-                    width = MAX_WIDTH;
-                }
-                canvas.width = width;
-                canvas.height = height;
-
+                const MAX_WIDTH = 500; // 軽量化のためさらに小さくリサイズ
+                let width = img.width, height = img.height;
+                if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                canvas.width = width; canvas.height = height;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0, width, height);
 
-                // 画質を70%に落としてBase64テキスト化
-                compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                const preview = document.getElementById('preview');
                 preview.src = compressedImageBase64;
                 preview.style.display = 'block';
             };
@@ -249,128 +402,165 @@
         };
         reader.readAsDataURL(file);
 
-        // 2. 同時にGPS位置情報を取得
+        // 位置情報の取得
         if (navigator.geolocation) {
-            gpsStatus.innerText = "⏳ 位置情報を取得中...";
-            navigator.geolocation.getCurrentPosition(
-                function(position) {
-                    currentCoords = {
-                        lat: position.coords.latitude,
-                        lng: position.coords.longitude
-                    };
-                    gpsStatus.innerText = `📍 位置情報の取得完了！ (${currentCoords.lat.toFixed(4)}, ${currentCoords.lng.toFixed(4)})`;
-                },
-                function(error) {
-                    gpsStatus.innerText = "❌ 位置情報の取得に失敗（許可してください）";
-                    console.error(error);
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
-        } else {
-            gpsStatus.innerText = "❌ お使いの端末はGPSに対応していません";
+            document.getElementById('gps-status').innerText = "⏳ 住所とピンの場所を取得中...";
+            navigator.geolocation.getCurrentPosition(position => {
+                currentCoords = { lat: position.coords.latitude, lng: position.coords.longitude };
+                document.getElementById('gps-status').innerText = "📍 位置情報の自動取得に成功！";
+                map.setView([currentCoords.lat, currentCoords.lng], 16);
+            }, () => {
+                document.getElementById('gps-status').innerText = "❌ GPS取得失敗（設定を確認してください）";
+            }, { enableHighAccuracy: true });
         }
     });
 
-    // 保存ボタンを押した時の処理
-    saveButton.addEventListener('click', function() {
-        const memoText = memoInput.value.trim();
+    // 保存処理
+    document.getElementById('save-button').addEventListener('click', () => {
+        const memo = document.getElementById('memo-input').value.trim();
+        const status = document.getElementById('status-select').value;
+        const reviewName = document.getElementById('review-name').value.trim();
+        const reviewPrice = document.getElementById('review-price').value.trim();
+        const reviewStars = document.getElementById('review-stars').value;
 
-        if (!compressedImageBase64) {
-            alert("自販機の写真を撮影するか選択してください！");
-            return;
-        }
-        if (!memoText) {
-            alert("メモを入力してください！");
-            return;
-        }
+        if (!compressedImageBase64) { alert("写真を撮影してください！"); return; }
+        if (!memo) { alert("メモを入力してください！"); return; }
 
-        // データの作成
+        // 選択されたタグの回収
+        const selectedTags = [];
+        document.querySelectorAll('.tag-btn.active').forEach(btn => {
+            selectedTags.push(btn.getAttribute('data-tag'));
+        });
+
         const newRecord = {
             id: Date.now(),
             image: compressedImageBase64,
-            memo: memoText,
+            memo: memo,
+            status: status,
+            tags: selectedTags,
+            review: reviewName ? { name: reviewName, price: reviewPrice, stars: reviewStars } : null,
             coords: currentCoords,
-            date: new Date().toLocaleString('ja-JP')
+            date: new Date().toLocaleDateString('ja-JP')
         };
 
-        // LocalStorageから既存データ読み込み ＆ 追加
-        const existingRecords = JSON.parse(localStorage.getItem('vendingMemos')) || [];
-        existingRecords.unshift(newRecord); // 先頭に追加（新しい順）
-        
-        try {
-            localStorage.setItem('vendingMemos', JSON.stringify(existingRecords));
-            
-            // 入力欄のクリア
-            preview.style.display = 'none';
-            preview.src = '';
-            memoInput.value = '';
-            gpsStatus.innerText = "📍 写真を選ぶと位置情報を取得します";
-            compressedImageBase64 = null;
-            currentCoords = null;
-            cameraInput.value = '';
+        const records = JSON.parse(localStorage.getItem('vendingMemos')) || [];
+        records.unshift(newRecord);
+        localStorage.setItem('vendingMemos', JSON.stringify(records));
 
-            // 履歴の再表示
-            displayHistory();
-            alert("保存しました！お散歩の続きをどうぞ！");
-        } catch (e) {
-            alert("スマホの保存容量がいっぱいです。不要な過去データを削除してください。");
-            console.error(e);
-        }
+        // フォームのリセット
+        document.getElementById('preview').style.display = 'none';
+        document.getElementById('memo-input').value = '';
+        document.getElementById('review-name').value = '';
+        document.getElementById('review-price').value = '';
+        document.getElementById('review-stars').value = '';
+        document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+        compressedImageBase64 = null;
+        currentCoords = null;
+
+        displayHistory();
+        alert("自販機を記録しました！マップにピンを追加しました。");
     });
 
-    // 履歴を表示する関数
+    // 履歴一覧の表示
     function displayHistory() {
-        historyList.innerHTML = '';
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
         const records = JSON.parse(localStorage.getItem('vendingMemos')) || [];
 
+        // マップ上のピンも連動して更新
+        updateMapMarkers();
+
         if (records.length === 0) {
-            historyList.innerHTML = '<p style="text-align:center; color:#888; font-size:0.9rem;">まだ登録された自販機はありません。</p>';
+            list.innerHTML = '<p style="text-align:center; color:#888;">まだ登録がありません。</p>';
             return;
         }
 
-        records.forEach(function(record) {
+        records.forEach(rec => {
             const card = document.createElement('div');
-            card.className = 'memo-card';
+            card.className = 'history-card';
 
-            // Googleマップへのリンク作成
-            let mapLinkHtml = '<span>📍 位置情報なし</span>';
-            if (record.coords) {
-                const mapUrl = `https://www.google.com/maps?q=${record.coords.lat},${record.coords.lng}`;
-                mapLinkHtml = `<a href="${mapUrl}" target="_blank" class="map-link">🗺️ 地図で見る</a>`;
+            // 距離の計算
+            let distanceHtml = '';
+            if (userCurrentLocation && rec.coords) {
+                const dist = calculateDistance(userCurrentLocation.lat, userCurrentLocation.lng, rec.coords.lat, rec.coords.lng);
+                distanceHtml = `🏃 現在地から約 <b>${dist > 1000 ? (dist/1000).toFixed(1) + 'km' : Math.round(dist) + 'm'}</b>`;
+            }
+
+            // タグのHTML作成
+            let tagsHtml = `<span class="badge badge-status">${rec.status}</span>`;
+            if (rec.tags) {
+                rec.tags.forEach(t => { tagsHtml += `<span class="badge badge-tag">#${t}</span>`; });
+            }
+
+            // レビューのHTML作成
+            let reviewHtml = '';
+            if (rec.review) {
+                reviewHtml = `
+                    <div class="review-box">
+                        🛒 <b>買ってみた:</b> ${escapeHtml(rec.review.name)} (${rec.review.price ? rec.review.price + '円' : '価格不明'})<br>
+                        評価: ${rec.review.stars || 'なし'}
+                    </div>
+                `;
             }
 
             card.innerHTML = `
-                <img src="${record.image}" class="memo-img">
-                <div class="memo-text">${escapeHtml(record.memo)}</div>
-                <div class="memo-meta">
-                    <div>⏱️ ${record.date}</div>
-                    ${mapLinkHtml}
-                    <button class="btn-delete" onclick="deleteRecord(${record.id})">🗑️ 削除</button>
+                <img src="${rec.image}" class="history-img">
+                <div>${tagsHtml}</div>
+                <p style="margin: 8px 0; font-size:0.95rem;">${escapeHtml(rec.memo)}</p>
+                ${reviewHtml}
+                <div class="history-meta">
+                    <div>📅 ${rec.date} <span style="margin-left:8px;">${distanceHtml}</span></div>
+                    <button class="btn-delete" onclick="deleteRecord(${rec.id})">🗑️ 削除</button>
                 </div>
             `;
-            historyList.appendChild(card);
+            list.appendChild(card);
         });
     }
 
-    // データを削除する関数
-    window.deleteRecord = function(id) {
-        if (!confirm("このメモを削除してもよろしいですか？")) return;
+    // 5. お散歩ガチャの処理
+    const overlay = document.getElementById('gacha-overlay');
+    document.getElementById('gacha-open').addEventListener('click', () => {
+        const records = JSON.parse(localStorage.getItem('vendingMemos')) || [];
+        const resultDiv = document.getElementById('gacha-result');
         
+        if (records.length === 0) {
+            alert("まだ自販機が1件も登録されていません。まずは散歩して登録してね！");
+            return;
+        }
+
+        // ランダムで1つ選択
+        const randomRec = records[Math.floor(Math.random() * records.length)];
+        
+        resultDiv.innerHTML = `
+            <img src="${randomRec.image}" style="width:100%; border-radius:10px; margin: 10px 0;">
+            <p style="font-weight:bold; margin:5px 0;">📍 登録日: ${randomRec.date}</p>
+            <p>${escapeHtml(randomRec.memo)}</p>
+            <p style="color:#1e88e5; font-weight:bold;">ここに飲み物を買いに行ってみよう！</p>
+        `;
+        overlay.style.display = 'flex';
+        
+        // ガチャで選ばれた場所に地図をジャンプさせる
+        if (randomRec.coords) {
+            map.setView([randomRec.coords.lat, randomRec.coords.lng], 17);
+        }
+    });
+
+    document.querySelectorAll('#gacha-close').forEach(btn => {
+        btn.addEventListener('click', () => overlay.style.display = 'none');
+    });
+
+    // 削除処理
+    window.deleteRecord = function(id) {
+        if (!confirm("この自販機メモを削除しますか？")) return;
         let records = JSON.parse(localStorage.getItem('vendingMemos')) || [];
-        records = records.filter(record => record.id !== id);
+        records = records.filter(r => r.id !== id);
         localStorage.setItem('vendingMemos', JSON.stringify(records));
         displayHistory();
     };
 
-    // セキュリティ対策（文字のエスケープ処理）
     function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;')
-                  .replace(/</g, '&lt;')
-                  .replace(/>/g, '&gt;')
-                  .replace(/"/g, '&quot;')
-                  .replace(/'/g, '&#039;');
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 </script>
-
 </body>
 </html>
